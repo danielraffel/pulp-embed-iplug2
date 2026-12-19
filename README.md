@@ -25,7 +25,7 @@ AU is macOS only. The example build step in CI clones iPlug2 from `IPLUG2_REPO` 
 
 ## Quickstart
 
-Import a design, then build and test the adapter:
+Import a design, then build and test the adapter. The Vellum 0.2.6 SDK has no `vellum` binary yet. Until the launcher ships, run `python3 -s -E <vellum-sdk>/vellum_cli.py <command>` wherever this file says `vellum <command>`. python3 is required. The Figma importer drops audio widget bindings, so knobs are imported as plain shapes. Bind them by hand in code, as pulp-embed-juce-template does.
 
 ```bash
 vellum create ui-project --directory ui-project --no-verify
