@@ -14,7 +14,7 @@ Status: experiment. Not for production use.
 | Windows x64 | APP, VST3, AU | Nothing. The job fails with "Vellum SDK ... not published" | Everything, until Vellum ships a Windows SDK |
 | Linux x64 | APP, VST3, AU | Nothing. The job fails with "Vellum SDK ... not published" | Everything, until Vellum ships a Linux SDK |
 
-AU is macOS only. The example build step in CI needs the `IPLUG2_REPO` repository variable (a git URL for iPlug2) and fails without it. Tests that create a window carry the `gui` label and run in GitHub CI only. Locally, use `ctest -LE gui`.
+AU is macOS only. The example build step in CI clones iPlug2 from `IPLUG2_REPO` (a repository variable, default `https://github.com/iPlug2/iPlug2.git`) at `IPLUG2_REF` (default `master`). Tests that create a window carry the `gui` label and run in GitHub CI only. Locally, use `ctest -LE gui`.
 
 ## Requirements
 
@@ -28,7 +28,8 @@ AU is macOS only. The example build step in CI needs the `IPLUG2_REPO` repositor
 Import a design, then build and test the adapter:
 
 ```bash
-pulp import-design --from figma-plugin --file scene.pulp.json --emit js --output bundle/ui.js
+vellum create ui-project --directory ui-project --no-verify
+vellum import --project ui-project --source-type figma-plugin scene.pulp.json --as main
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_PREFIX_PATH="/path/to/vellum-sdk;/path/to/pulp-sdk" \
   -DPULP_VIEW_EMBED_DIR=/path/to/pulp-view-embed
@@ -54,10 +55,10 @@ PULP_EMBED_SELFCHECK=1 example/build/out/PulpEmbedIPlug.app/Contents/MacOS/PulpE
 
 ## Using the adapter
 
-Construct `PulpEmbedEditor` with the bundle directory or DesignIR path, then call it from the iPlug2 editor lifecycle:
+Construct `PulpEmbedEditor` with the DesignIR path (`ui-project/design/ir/sources/main.designir.json`) or a bundle directory, then call it from the iPlug2 editor lifecycle:
 
 ```cpp
-PulpEmbedEditor editor("bundle", 1000, 600);
+PulpEmbedEditor editor("ui-project/design/ir/sources/main.designir.json", 1000, 600);
 editor.open(parent);              // NSView* from iPlug2's OpenWindow
 editor.resize(w, h, scale);       // on host resize
 editor.tick();                    // from your UI timer, about 30 Hz
@@ -77,4 +78,4 @@ iPlug2 hands the editor a parent native window on open. The adapter creates a vi
 
 ## Migrating from the Pulp UI adapter
 
-Point the build at a Vellum-backed pulp-view-embed checkout, keep the `PulpEmbedEditor` lifecycle calls and parameter map, and remove direct Pulp UI includes. Re-import designs with `pulp import-design`.
+Point the build at a Vellum-backed pulp-view-embed checkout, keep the `PulpEmbedEditor` lifecycle calls and parameter map, and remove direct Pulp UI includes. Re-import designs with `vellum import`.

@@ -26,7 +26,7 @@ endif()
 
 # The embedding C ABI (separate repo) — provides pulp_view_embed AND, via its
 # find_package(Pulp), the Pulp SDK include path this example's native-view TU
-# needs for <pulp/view/design_frame_view.hpp>.
+# needs for <vellum/view/design_frame_view.hpp>.
 add_subdirectory("${PULP_VIEW_EMBED_DIR}" pulp-view-embed-build)
 
 include(${IPLUG2_DIR}/iPlug2.cmake)

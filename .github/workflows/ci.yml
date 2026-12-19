@@ -13,7 +13,7 @@ concurrency:
 jobs:
   macos-arm64:
     name: macOS arm64 adapter and plugin proof
-    runs-on: macos-14
+    runs-on: macos-15
     env:
       VELLUM_SDK_URL: https://github.com/Generous-Corp/vellum/releases/download/v0.2.6/vellum-sdk-0.2.6-darwin-arm64.tar.gz
       VELLUM_SDK_SHA256: a31cd335d70a03c1235a648e79d64263a7e5cf0708ef2389df64bd03cac66aee
@@ -24,7 +24,7 @@ jobs:
       PULP_SUMS_URL: https://github.com/Generous-Corp/pulp/releases/download/v1.300.4/SHA256SUMS
       PULP_SUMS_SHA256: cab485aac95af00b38da72f268fbc6fe2d4e1094272308ac16a0a8b6bca756ac
       PULP_VIEW_EMBED_REF: 895394d13409ab9db8bdc2fd86dfabecd3f2f3dd
-      IPLUG2_REPO: ${{ vars.IPLUG2_REPO }}
+      IPLUG2_REPO: ${{ vars.IPLUG2_REPO || 'https://github.com/iPlug2/iPlug2.git' }}
       IPLUG2_REF: ${{ vars.IPLUG2_REF || 'master' }}
     steps:
       - uses: actions/checkout@v4
