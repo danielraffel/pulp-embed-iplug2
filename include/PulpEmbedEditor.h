@@ -331,7 +331,7 @@ public:
         return buf;
     }
 
-    // iPlug2 editor open: parentNativeWindow is the NSView*/HWND iPlug2 supplies.
+    // iPlug2 editor open: parentNativeWindow is the platform handle iPlug2 supplies.
     // Pulp parents its child into it and fires the view-opened lifecycle.
     bool open(void* parentNativeWindow) {
         if (!view_ || !parentNativeWindow) return false;
@@ -388,7 +388,7 @@ public:
     }
 
     // Host-parents mode (B): the host (e.g. AUv2's Cocoa view factory) parents
-    // Pulp's child NSView itself. Once that child is in a live window hierarchy,
+    // Pulp's child native view. Once that child is in a live window hierarchy,
     // call this to fire Pulp's view-opened lifecycle. Returns true once attached;
     // poll from tick() until it succeeds (the host may parent a frame later).
     bool notifyAttached() {

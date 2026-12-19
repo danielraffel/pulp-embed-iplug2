@@ -16,7 +16,11 @@ project(pulp_embed_iplug2 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-set(PULP_VIEW_EMBED_DIR "" CACHE PATH "Path to the pulp-view-embed checkout")
+set(PULP_VIEW_EMBED_DIR "" CACHE PATH "Path to the Vellum-backed pulp-view-embed checkout")
+if(NOT PULP_VIEW_EMBED_DIR AND DEFINED ENV{PULP_VIEW_EMBED_DIR})
+    set(PULP_VIEW_EMBED_DIR "$ENV{PULP_VIEW_EMBED_DIR}" CACHE PATH
+        "Path to the Vellum-backed pulp-view-embed checkout" FORCE)
+endif()
 if(NOT PULP_VIEW_EMBED_DIR OR NOT EXISTS "${PULP_VIEW_EMBED_DIR}/CMakeLists.txt")
     message(FATAL_ERROR "Set -DPULP_VIEW_EMBED_DIR to the pulp-view-embed checkout")
 endif()
@@ -57,6 +61,15 @@ add_test(NAME binding-test COMMAND pulp-embed-iplug2-binding-test)
 add_test(NAME native-view-plugin-scaffold
     COMMAND ${CMAKE_COMMAND}
         -P ${CMAKE_CURRENT_SOURCE_DIR}/examples/native-view-plugin/scaffold_check.cmake)
+
+# The fixture is passed through the published Vellum design importer before
+# the adapter tests run. This keeps the CI proof tied to the Vellum SDK rather
+# than only to a checked-in JSON file.
+add_test(NAME vellum-design-import
+    COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tools/vellum_design_import_check.sh
+        "${PULP_VIEW_EMBED_DIR}/fixtures/figma-vst-style-faithful/design.ir.json")
+set_tests_properties(vellum-design-import PROPERTIES
+    ENVIRONMENT "VELLUM_SDK_DIR=$ENV{VELLUM_SDK_DIR}")
 
 # Linux: re-mention fontconfig AFTER libskia.a on each Skia-linking executable
 # (single-pass GNU ld; the Skia archive references Fc* symbols). The helper is

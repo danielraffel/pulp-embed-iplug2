@@ -20,7 +20,7 @@
 
 #include "PulpEmbedEditor.h"
 
-#include <pulp/view/design_frame_view.hpp>  // native-view path: hand-built View
+#include <vellum/view/design_frame_view.hpp>  // native-view path: hand-built View
 
 #include <cmath>
 #include <cstdio>
@@ -422,7 +422,7 @@ int main() {
     //    pulp_embed_create_from_view + DesignFrameElement::param_key substrate
     //    end to end through the iPlug2 adapter. ────────────────────────────────
     {
-        using pulp::view::DesignFrameElement;
+        using vellum::view::DesignFrameElement;
         auto knob = [](float cx, std::string key) {
             DesignFrameElement e;
             e.kind = DesignFrameElement::Kind::knob;
@@ -432,13 +432,13 @@ int main() {
             return e;
         };
         // factory_ is moved-from inside the editor, so build a fresh factory here.
-        auto factory = [knob]() -> std::unique_ptr<pulp::view::View> {
+        auto factory = [knob]() -> std::unique_ptr<vellum::view::View> {
             const std::string svg =
                 R"(<svg width="240" height="80" xmlns="http://www.w3.org/2000/svg">)"
                 R"(<rect x="0" y="0" width="240" height="80" fill="#222"/></svg>)";
             std::vector<DesignFrameElement> els{knob(40, "gain"), knob(120, "cutoff"),
                                                 knob(200, "")};  // last: visual-only
-            return std::make_unique<pulp::view::DesignFrameView>(svg, std::move(els));
+            return std::make_unique<vellum::view::DesignFrameView>(svg, std::move(els));
         };
 
         FakeDelegate d;
