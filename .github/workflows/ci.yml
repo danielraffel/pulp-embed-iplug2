@@ -57,6 +57,13 @@ jobs:
           git clone https://github.com/danielraffel/pulp-view-embed.git "$RUNNER_TEMP/pulp-view-embed"
           git -C "$RUNNER_TEMP/pulp-view-embed" checkout --detach "$PULP_VIEW_EMBED_REF"
           echo "PULP_VIEW_EMBED_DIR=$RUNNER_TEMP/pulp-view-embed" >> "$GITHUB_ENV"
+      - name: Build and test pulp-view-embed
+        run: |
+          cmake -S "$RUNNER_TEMP/pulp-view-embed" -B "$RUNNER_TEMP/pulp-view-embed-build" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="$VELLUM_SDK_DIR;$PULP_SDK_DIR"
+          cmake --build "$RUNNER_TEMP/pulp-view-embed-build"
+          ctest --test-dir "$RUNNER_TEMP/pulp-view-embed-build" --output-on-failure
       - name: Build adapter and run import/render checks
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
