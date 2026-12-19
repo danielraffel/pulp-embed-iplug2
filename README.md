@@ -11,8 +11,8 @@ Status: experiment. Not for production use.
 | Platform | Formats | Built and tested in CI | Not supported yet |
 |---|---|---|---|
 | macOS arm64 | APP, VST3, AU, CLAP | Adapter tests, then the example plugin in all four formats and an offscreen capture check | |
-| Windows x64 | APP, VST3, AU | Nothing. The job fails with "Vellum SDK ... not published" | Everything, until Vellum ships a Windows SDK |
-| Linux x64 | APP, VST3, AU | Nothing. The job fails with "Vellum SDK ... not published" | Everything, until Vellum ships a Linux SDK |
+| Windows x64 | APP, VST3 | Nothing. The job fails with "Vellum SDK ... not published" | Everything, until Vellum ships a Windows SDK |
+| Linux x64 | APP, VST3 | Nothing. The job fails with "Vellum SDK ... not published" | Everything, until Vellum ships a Linux SDK |
 
 AU is macOS only. The example build step in CI clones iPlug2 from `IPLUG2_REPO` (a repository variable, default `https://github.com/iPlug2/iPlug2.git`) at `IPLUG2_REF` (default `master`). Tests that create a window carry the `gui` label and run in GitHub CI only. Locally, use `ctest -LE gui`.
 
