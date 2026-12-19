@@ -4,13 +4,13 @@
 // The native-view path mounts a compiled Pulp View, so — unlike the file-based
 // example — this TU DOES include a Pulp C++ type. That is intentional for the
 // "hand-built compiled View" ctor.
-#include <pulp/view/design_frame_view.hpp>
+#include <vellum/view/design_frame_view.hpp>
 
 #import <AppKit/AppKit.h>
 #include <cstdlib>
 #include <cstring>
 
-using pulp::view::DesignFrameElement;
+using vellum::view::DesignFrameElement;
 
 namespace {
 
@@ -18,7 +18,7 @@ namespace {
 // ("gain", "cutoff") plus one keyless (visual-only) knob. This is the same
 // substrate the adapter's binding-test drives headlessly, here mounted in a
 // real plugin editor.
-std::unique_ptr<pulp::view::View> makeRootView()
+std::unique_ptr<vellum::view::View> makeRootView()
 {
   auto knob = [](float cx, std::string key) {
     DesignFrameElement e;
@@ -33,7 +33,7 @@ std::unique_ptr<pulp::view::View> makeRootView()
       R"(<rect x="0" y="0" width="240" height="80" fill="#16181d"/></svg>)";
   std::vector<DesignFrameElement> els{knob(40.f, "gain"), knob(120.f, "cutoff"),
                                       knob(200.f, "")};
-  return std::make_unique<pulp::view::DesignFrameView>(svg, std::move(els));
+  return std::make_unique<vellum::view::DesignFrameView>(svg, std::move(els));
 }
 
 }  // namespace

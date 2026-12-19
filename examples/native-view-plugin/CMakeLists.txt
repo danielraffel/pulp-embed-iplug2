@@ -16,13 +16,17 @@ if(NOT DEFINED IPLUG2_DIR OR NOT EXISTS "${IPLUG2_DIR}/iPlug2.cmake")
   message(FATAL_ERROR "Set -DIPLUG2_DIR to an iPlug2 checkout (with Dependencies built)")
 endif()
 set(PULP_VIEW_EMBED_DIR "" CACHE PATH "Path to the pulp-view-embed checkout")
+if(NOT PULP_VIEW_EMBED_DIR AND DEFINED ENV{PULP_VIEW_EMBED_DIR})
+  set(PULP_VIEW_EMBED_DIR "$ENV{PULP_VIEW_EMBED_DIR}" CACHE PATH
+      "Path to the Vellum-backed pulp-view-embed checkout" FORCE)
+endif()
 if(NOT PULP_VIEW_EMBED_DIR OR NOT EXISTS "${PULP_VIEW_EMBED_DIR}/CMakeLists.txt")
   message(FATAL_ERROR "Set -DPULP_VIEW_EMBED_DIR to the pulp-view-embed checkout")
 endif()
 
 # The embedding C ABI (separate repo) — provides pulp_view_embed AND, via its
 # find_package(Pulp), the Pulp SDK include path this example's native-view TU
-# needs for <pulp/view/design_frame_view.hpp>.
+# needs for <vellum/view/design_frame_view.hpp>.
 add_subdirectory("${PULP_VIEW_EMBED_DIR}" pulp-view-embed-build)
 
 include(${IPLUG2_DIR}/iPlug2.cmake)
