@@ -1,47 +1,43 @@
 # pulp-embed-iplug2
 
-This repository is the iPlug2 adapter for `pulp-view-embed`. It mounts a Vellum-rendered design as the editor view in an iPlug2 plugin. Pulp supplies DSP, parameters, and state. Vellum supplies the imported UI and rendering.
-
-The adapter uses the `pulp_view_embed.h` C ABI. It does not expose Vellum or Pulp C++ types to an iPlug2 translation unit.
+This repository provides an iPlug2 adapter for the `pulp_view_embed.h` C ABI. It mounts a Vellum-rendered design as an iPlug2 editor view. The adapter does not expose Vellum or Pulp C++ types to an iPlug2 translation unit.
 
 ## Support matrix
 
-| Platform | Formats | CI status |
+| Platform | Formats | Evidence in this round |
 | --- | --- | --- |
-| macOS arm64 | APP, VST3, AU, CLAP | Tested when the published iPlug2 checkout variable is configured. The adapter compile, Vellum import, and headless render checks run on every macOS job. |
-| Windows x64 | APP, VST3, AU | Not supported yet. The Vellum SDK is not published for Windows. CI reports this as an explicit, non-required failure. |
-| Linux x64 | APP, VST3, AU | Not supported yet. The Vellum SDK is not published for Linux. CI reports this as an explicit, non-required failure. |
+| macOS arm64 | APP, VST3, AU, CLAP | Adapter checks passed locally with the published SDKs. Format builds and the offscreen render check run in the macOS CI job when `IPLUG2_REPO` is configured. |
+| Windows x64 | APP, VST3, AU | Not run. The Vellum SDK release used here has no Windows asset. |
+| Linux x64 | APP, VST3, AU | Not run. The Vellum SDK release used here has no Linux asset. |
 
-iPlug2 format support also depends on the iPlug2 platform backend and its SDKs. The Windows and Linux jobs cannot build until Vellum publishes those SDK assets and backends.
+The Windows and Linux rows do not claim support.
 
 ## Requirements
 
 - Vellum SDK 0.2.6 for macOS arm64.
-- Pulp SDK 1.300.3 with the format and state targets used by `pulp-view-embed`.
-- A Vellum-backed `pulp-view-embed` checkout. Set `PULP_VIEW_EMBED_DIR` or pass `-DPULP_VIEW_EMBED_DIR`.
+- Pulp SDK 1.300.4 for macOS arm64.
+- The Vellum-backed `pulp-view-embed` checkout at `895394d13409ab9db8bdc2fd86dfabecd3f2f3dd`.
 - iPlug2 with its prebuilt dependencies and VST3 SDK for the plugin example.
 
-The C ABI header remains `pulp_view_embed.h`. Pin `PULP_VIEW_EMBED_DIR` to the Vellum-backed port commit when that port lands. Do not use a legacy Pulp-UI checkout for this adapter.
+The adapter uses the Vellum-backed port at the commit above. Do not use a legacy Pulp UI checkout.
 
-## Quickstart
+## Adapter checks
 
-Import a design with the Pulp importer, using Vellum's design import output as the source for the embed bundle.
+Import a design with the Pulp importer, then configure and build the adapter.
 
 ```bash
 pulp import-design --from figma-plugin --file scene.pulp.json --emit js --output bundle/ui.js
-```
-
-Configure and build the adapter checks.
-
-```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_PREFIX_PATH="/path/to/vellum-sdk;/path/to/pulp-sdk" \
-  -DPULP_VIEW_EMBED_DIR=/path/to/pulp-view-embed
+  -DPULP_VIEW_EMBED_DIR=/path/to/pulp-view-embed \
+  -DVELLUM_SDK_DIR=/path/to/vellum-sdk
 cmake --build build
-ctest --test-dir build --output-on-failure
+ctest --test-dir build -LE gui --output-on-failure
 ```
 
-Build the example plugin in all iPlug2 formats.
+The local non-GUI run for this round passed 4/4 tests. The Vellum port's GUI and offscreen render checks are CI tests because they create native views.
+
+## iPlug2 example
 
 ```bash
 cmake -S example -B example/build -DCMAKE_BUILD_TYPE=Release \
@@ -51,31 +47,27 @@ cmake -S example -B example/build -DCMAKE_BUILD_TYPE=Release \
 cmake --build example/build
 ```
 
-The example uses the imported fixture at `fixtures/figma-vst-style/bundle` from `pulp-view-embed`. Run the standalone headless check on macOS.
-
-```bash
-PULP_EMBED_SELFCHECK=1 \
-  example/build/out/PulpEmbedIPlug.app/Contents/MacOS/PulpEmbedIPlug
-```
-
-A passing check prints `liveCapture=ok` and `deterministic=ok`. It verifies that the embedded view was created, attached, sized, and rendered non-blank through an offscreen capture.
+The example declares APP, VST3, AU, and CLAP targets. The standalone capture check creates an application and must run on the macOS CI runner.
 
 ## Adapter lifecycle
 
-`PulpEmbedEditor` owns the C ABI view. Construct it with an imported bundle directory or DesignIR path. Call `open(parent)`, `resize(width, height, scale)`, `tick()`, and `close()` from the iPlug2 editor lifecycle. The parent handle is opaque to the C++ adapter. The platform implementation in `pulp-view-embed` maps it to `NSView*`, `HWND`, or X11 `Window`.
+Construct `PulpEmbedEditor` with an imported bundle directory or DesignIR path. Call `open(parent)`, `resize(width, height, scale)`, `tick()`, and `close()` from the iPlug2 editor lifecycle. The parent handle is opaque to the adapter.
 
-The adapter supports iPlug2 parameter binding, text-field state callbacks, display text, host actions, resize hints, and native-view factories. The binding test runs without the iPlug2 SDK by using a small delegate with the iPlug2 callback surface.
+The adapter also supports parameter binding, text-field state callbacks, display text, host actions, resize hints, and native-view factories. The binding test uses a small delegate and does not require the iPlug2 SDK.
 
-## Migration from the old Pulp-UI adapter
+## Migration
 
-Replace the old Pulp-UI dependency with the Vellum-backed `pulp-view-embed` checkout. Keep the `PulpEmbedEditor` lifecycle calls and the iPlug2 parameter map. Point `PULP_VIEW_EMBED_DIR` at the pinned Vellum port and rebuild the plugin. Remove direct includes of Pulp UI C++ headers. Only `pulp_view_embed.h` and the adapter header belong in the plugin target.
+Replace the old Pulp UI dependency with the Vellum-backed `pulp-view-embed` checkout. Keep the `PulpEmbedEditor` lifecycle calls and parameter map. Remove direct Pulp UI C++ includes. The plugin target needs `pulp_view_embed.h` and the adapter header.
 
 ## CI
 
-The macOS job downloads and verifies the published Vellum and Pulp SDK archives, runs the Vellum design-import check, builds the adapter, and runs the headless render tests. When `IPLUG2_REPO` is configured, it also builds APP, VST3, AU, and CLAP and runs the standalone capture check. Windows and Linux jobs fail with an explicit unpublished-SDK message and are non-required until those SDKs exist.
+The macOS job downloads the pinned Pulp 1.300.4 and Vellum 0.2.6 release assets, verifies each archive against its release `SHA256SUMS`, checks out the Vellum port at `PULP_VIEW_EMBED_REF`, builds the adapter, and runs the tests. When `IPLUG2_REPO` is configured, it also builds the four iPlug2 formats and runs the offscreen capture check. The Windows and Linux jobs report that their Vellum SDK assets are unavailable.
 
-The browser check is intentionally not part of CI. Host finisher instructions belong in `../NEEDS-LEAD.md`.
+The browser check is not run in this lane. Host browser check:
 
-## Superseded org-move work
-
-This branch carries the changes from the stale org-move pull request for this repository and supersedes that stale org-move PR. The coordinated update also supersedes the stale org-move pull requests for the JUCE and template repositories in the matching sibling lanes.
+```bash
+cd /path/to/pulp-embed-iplug2
+cmake -S example -B example/build -DCMAKE_BUILD_TYPE=Release -DIPLUG2_DIR=/path/to/iPlug2 -DPULP_VIEW_EMBED_DIR=/path/to/pulp-view-embed -DCMAKE_PREFIX_PATH="/path/to/vellum-sdk;/path/to/pulp-sdk"
+cmake --build example/build
+example/build/out/PulpEmbedIPlug.app/Contents/MacOS/PulpEmbedIPlug
+```

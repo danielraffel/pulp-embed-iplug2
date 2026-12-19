@@ -1,30 +1,8 @@
-# native-view-plugin — real iPlug2 plugin over a hand-built compiled Pulp View
+# native-view-plugin
 
-A real iPlug2 plugin (**APP + VST3 + AU + CLAP**) whose editor is **not** an
-imported design bundle but a **hand-built compiled Pulp `View`** — a
-`DesignFrameView` with two `param_key`'d knobs — mounted over the plugin through
-the `pulp_view_embed` C ABI via `PulpEmbedEditor`'s **native-view factory**
-constructor.
+This example is an iPlug2 plugin with APP, VST3, AU, and CLAP targets. Its editor uses a compiled Pulp `View` with two parameter-bound knobs. `PulpEmbedEditor` mounts that view through the `pulp_view_embed` C ABI and its native-view factory.
 
-This is the companion to `example/` (which embeds an importer JS bundle at full
-fidelity). It exists to exercise, in a real plugin target, the adapter surface
-the headless `examples/binding-test/` harness proves with a fake delegate:
-
-- **Native-view binding** — `PulpEmbedEditor(NativeViewFactory, w, h, *this,
-  {{"gain", kGain}, {"cutoff", kCutoff}})` binds the compiled view's knobs to
-  the plugin's `IParam`s bidirectionally (drag → host param; automation/preset →
-  knob), through the same `pulp_embed_create_from_view` substrate.
-- **ABI v8 value read-outs (`param_display_text`)** — `setParamDisplayFormatter`
-  routes the design's value chrome through iPlug2's own
-  `IParam::GetDisplayForHost` (the `WDL_String` call lives in
-  `NativeViewPlugin.mm`, never in the framework-neutral header).
-- **ABI v8 host actions (`host_action`)** — `setHostActionHandler` handles a
-  non-parameter UI action (e.g. an "open manual" link) without minting a fake
-  param.
-- **Resize recipe** — `preferredSize()`/`applyPreferredSizeOnOpen()` seeds the
-  editor size from the design's `pulp_embed_size_hints`, and `constrainSize()` in
-  `OnParentWindowResize` clamps host-driven resizes to the design's
-  aspect/min/max — the idiomatic iPlug2 `ConstrainEditorResize` seam.
+The example covers native-view binding, ABI v8 display text, host actions, and resize hints. The adapter's binding test covers the same surface with a small delegate and no iPlug2 checkout.
 
 ## Build
 
@@ -32,30 +10,22 @@ the headless `examples/binding-test/` harness proves with a fake delegate:
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
   -DIPLUG2_DIR=/path/to/iPlug2 \
   -DPULP_VIEW_EMBED_DIR=/path/to/pulp-view-embed \
-  -DCMAKE_PREFIX_PATH=/path/to/pulp-sdk-install
-cmake --build build -j
+  -DCMAKE_PREFIX_PATH="/path/to/vellum-sdk;/path/to/pulp-sdk"
+cmake --build build
 ```
 
-### Verify the editor renders (headless self-check)
+## Render check
+
+This command creates the standalone app. Run it on the macOS CI runner.
 
 ```bash
 PULP_EMBED_SELFCHECK=1 build/out/PulpNativeViewIPlug.app/Contents/MacOS/PulpNativeViewIPlug
-# → SELFCHECK gpu=1 bound=2 liveCapture=ok deterministic=ok
-# writes /tmp/iplug-nativeview-live.png + /tmp/iplug-nativeview-render.png
 ```
 
-`bound=2` proves both `param_key`'d knobs resolved to `kGain` / `kCutoff`.
+The self-check reports the number of bound parameters and whether live and deterministic captures are non-blank.
 
-## Resources note (build gap)
+## Resources
 
-iPlug2's `iplug_add_plugin` locates per-format `Info.plist` templates + the
-standalone `MainMenu.xib` / `main.rc*` files by **product name** convention.
-This scaffold ships `resources/resource.h` (shared id table); for a real build,
-copy the four `*-Info.plist` templates + `*-macOS-MainMenu.xib` + the `main.rc*`
-files from `../../example/resources/` and rename their `PulpEmbedIPlug` prefix to
-`PulpNativeViewIPlug` (and bump the AU subtype fourcc so it does not collide with
-`example/`'s `Pemb` — this example uses `Pnv1`, see `config.h`). This example was
-**not** built here (no iPlug2 checkout / Pulp SDK install in this environment);
-the sources, CMake, and wiring are a faithful scaffold validated by the
-`native-view-plugin-scaffold` ctest (file-content assertions), not a compiled
-run.
+iPlug2 locates per-format resource files by product name. Copy the templates from `../../example/resources/` and rename the `PulpEmbedIPlug` prefix to `PulpNativeViewIPlug`. Use the `Pnv1` AU subtype from `config.h`.
+
+This scaffold is checked by `native-view-plugin-scaffold`. It was not compiled in this lane because no iPlug2 checkout was configured.

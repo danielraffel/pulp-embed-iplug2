@@ -15,10 +15,15 @@ jobs:
     name: macOS arm64 adapter and plugin proof
     runs-on: macos-14
     env:
-      VELLUM_SDK_URL: ${{ vars.VELLUM_SDK_MACOS_ARM64_URL }}
-      VELLUM_SDK_SHA256: ${{ vars.VELLUM_SDK_MACOS_ARM64_SHA256 }}
-      PULP_SDK_URL: ${{ vars.PULP_SDK_MACOS_ARM64_URL }}
-      PULP_SDK_SHA256: ${{ vars.PULP_SDK_MACOS_ARM64_SHA256 }}
+      VELLUM_SDK_URL: https://github.com/Generous-Corp/vellum/releases/download/v0.2.6/vellum-sdk-0.2.6-darwin-arm64.tar.gz
+      VELLUM_SDK_SHA256: a31cd335d70a03c1235a648e79d64263a7e5cf0708ef2389df64bd03cac66aee
+      VELLUM_SUMS_URL: https://github.com/Generous-Corp/vellum/releases/download/v0.2.6/SHA256SUMS
+      VELLUM_SUMS_SHA256: e2c34c7eeffe4c86469731ee5689d538f632ac1478f623d9985e7cf05688e244
+      PULP_SDK_URL: https://github.com/Generous-Corp/pulp/releases/download/v1.300.4/pulp-sdk-darwin-arm64.tar.gz
+      PULP_SDK_SHA256: 4f92b3f87dbb419e269274f7014ada2b63ffa84ab43ff8a57e1570432f6c90bc
+      PULP_SUMS_URL: https://github.com/Generous-Corp/pulp/releases/download/v1.300.4/SHA256SUMS
+      PULP_SUMS_SHA256: cab485aac95af00b38da72f268fbc6fe2d4e1094272308ac16a0a8b6bca756ac
+      PULP_VIEW_EMBED_REF: 895394d13409ab9db8bdc2fd86dfabecd3f2f3dd
       IPLUG2_REPO: ${{ vars.IPLUG2_REPO }}
       IPLUG2_REF: ${{ vars.IPLUG2_REF || 'master' }}
     steps:
@@ -29,18 +34,28 @@ jobs:
           set -euo pipefail
           test -n "$VELLUM_SDK_URL" || { echo 'Vellum macOS arm64 SDK is not published yet'; exit 1; }
           test -n "$PULP_SDK_URL" || { echo 'Pulp macOS arm64 SDK is not published yet'; exit 1; }
-          mkdir -p "$RUNNER_TEMP/vellum" "$RUNNER_TEMP/pulp"
+          mkdir -p "$RUNNER_TEMP/vellum" "$RUNNER_TEMP/pulp" "$RUNNER_TEMP/vellum-extract" "$RUNNER_TEMP/pulp-extract"
           curl -fL "$VELLUM_SDK_URL" -o "$RUNNER_TEMP/vellum.tar.gz"
           curl -fL "$PULP_SDK_URL" -o "$RUNNER_TEMP/pulp.tar.gz"
+          curl -fL "$VELLUM_SUMS_URL" -o "$RUNNER_TEMP/vellum.SHA256SUMS"
+          curl -fL "$PULP_SUMS_URL" -o "$RUNNER_TEMP/pulp.SHA256SUMS"
+          echo "$VELLUM_SUMS_SHA256  $RUNNER_TEMP/vellum.SHA256SUMS" | shasum -a 256 -c -
+          echo "$PULP_SUMS_SHA256  $RUNNER_TEMP/pulp.SHA256SUMS" | shasum -a 256 -c -
+          grep "  vellum-sdk-0.2.6-darwin-arm64.tar.gz$" "$RUNNER_TEMP/vellum.SHA256SUMS" | grep -F "$VELLUM_SDK_SHA256  "
+          grep "  pulp-sdk-darwin-arm64.tar.gz$" "$RUNNER_TEMP/pulp.SHA256SUMS" | grep -F "$PULP_SDK_SHA256  "
           echo "$VELLUM_SDK_SHA256  $RUNNER_TEMP/vellum.tar.gz" | shasum -a 256 -c -
           echo "$PULP_SDK_SHA256  $RUNNER_TEMP/pulp.tar.gz" | shasum -a 256 -c -
-          tar xzf "$RUNNER_TEMP/vellum.tar.gz" -C "$RUNNER_TEMP/vellum"
-          tar xzf "$RUNNER_TEMP/pulp.tar.gz" -C "$RUNNER_TEMP/pulp"
-          echo "VELLUM_SDK_DIR=$RUNNER_TEMP/vellum/sdk" >> "$GITHUB_ENV"
-          echo "PULP_SDK_DIR=$RUNNER_TEMP/pulp" >> "$GITHUB_ENV"
+          tar xzf "$RUNNER_TEMP/vellum.tar.gz" -C "$RUNNER_TEMP/vellum-extract"
+          tar xzf "$RUNNER_TEMP/pulp.tar.gz" -C "$RUNNER_TEMP/pulp-extract"
+          vellum_emit="$(find "$RUNNER_TEMP/vellum-extract" -type f -path '*/bin/vellum-design-emit' -print -quit)"
+          pulp_config="$(find "$RUNNER_TEMP/pulp-extract" -type f -path '*/lib/cmake/Pulp/PulpConfig.cmake' -print -quit)"
+          test -n "$vellum_emit" && test -n "$pulp_config"
+          echo "VELLUM_SDK_DIR=${vellum_emit%/bin/vellum-design-emit}" >> "$GITHUB_ENV"
+          echo "PULP_SDK_DIR=${pulp_config%/lib/cmake/Pulp/PulpConfig.cmake}" >> "$GITHUB_ENV"
       - name: Checkout Vellum-backed pulp-view-embed
         run: |
-          git clone --depth 1 https://github.com/danielraffel/pulp-view-embed.git "$RUNNER_TEMP/pulp-view-embed"
+          git clone https://github.com/danielraffel/pulp-view-embed.git "$RUNNER_TEMP/pulp-view-embed"
+          git -C "$RUNNER_TEMP/pulp-view-embed" checkout --detach "$PULP_VIEW_EMBED_REF"
           echo "PULP_VIEW_EMBED_DIR=$RUNNER_TEMP/pulp-view-embed" >> "$GITHUB_ENV"
       - name: Build adapter and run import/render checks
         run: |
